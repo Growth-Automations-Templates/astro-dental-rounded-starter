@@ -1,0 +1,437 @@
+{
+  "slug": "dental-launch-pack",
+  "title": "Dental Practice Launch Pack",
+  "description": "Built for independent family dental practices to answer evening new-patient scheduling requests smoothly while keeping strict privacy boundaries: public forms collect only general callback contact details, never medical history or protected health information.",
+  "version": 1,
+  "changes": null,
+  "definition": {
+    "items": [
+      {
+        "key": "dental_general_scheduling_inquiry",
+        "kind": "form",
+        "name": "Front-desk scheduling callback request",
+        "content": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "tel",
+              "label": "Phone number",
+              "required": true
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true
+            },
+            {
+              "name": "patient_status",
+              "type": "select",
+              "label": "Who are you inquiring for?",
+              "options": [
+                "New patient",
+                "Existing patient",
+                "Family member"
+              ],
+              "required": true
+            },
+            {
+              "name": "preferred_time",
+              "type": "select",
+              "label": "Best time for our front desk to call",
+              "options": [
+                "Morning (8am to 12pm)",
+                "Afternoon (12pm to 4pm)",
+                "First available opening",
+                "General office hours or insurance question"
+              ],
+              "required": true
+            },
+            {
+              "name": "general_note",
+              "type": "textarea",
+              "label": "General scheduling preference (no medical history or PHI)",
+              "placeholder": "Preferred days only — please no medical details, symptoms, or IDs."
+            }
+          ],
+          "submitText": "Request front-desk callback",
+          "description": "General non-clinical callback request only. Never ask for medical history, symptoms, or insurance IDs.",
+          "successMessage": "Thank you. Our front desk received your general callback request and will reach out during office hours. For urgent pain or emergencies, please call our office directly."
+        },
+        "widgetKey": "contact_quote"
+      },
+      {
+        "key": "dental_new_patient_callback",
+        "kind": "form",
+        "name": "Quick new-patient office question",
+        "content": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "tel",
+              "label": "Phone number",
+              "required": true
+            },
+            {
+              "name": "preferred_time",
+              "type": "select",
+              "label": "Preferred callback window",
+              "options": [
+                "Morning callback",
+                "Afternoon callback",
+                "Anytime during office hours"
+              ]
+            }
+          ],
+          "submitText": "Request quick call",
+          "description": "Non-clinical callback request for general office and scheduling questions.",
+          "successMessage": "Got it. Our front desk will call you during office hours to help."
+        },
+        "widgetKey": "home_callback"
+      },
+      {
+        "key": "dental_front_desk_call",
+        "kind": "booking_type",
+        "name": "10-minute front-desk welcome call",
+        "content": {
+          "summary": "Pick a convenient 10-minute window for our front desk to answer general office questions and reserve your visit inside our practice schedule.",
+          "durationMinutes": 10
+        },
+        "widgetKey": "services_estimate"
+      },
+      {
+        "key": "dental_inquiries",
+        "kind": "pipeline",
+        "name": "General Scheduling Inquiries",
+        "content": {
+          "stages": [
+            {
+              "key": "new",
+              "name": "New Callback Request",
+              "rottenDays": 1,
+              "probability": 15
+            },
+            {
+              "key": "contacted",
+              "name": "Voicemail or Reached Out",
+              "rottenDays": 3,
+              "probability": 45
+            },
+            {
+              "key": "booked_pms",
+              "name": "Booked in Office PMS",
+              "rottenDays": null,
+              "probability": 100
+            }
+          ],
+          "markers": {
+            "done": "booked_pms",
+            "quoted": "contacted"
+          }
+        }
+      },
+      {
+        "key": "dental_scheduling_follow_up",
+        "kind": "follow_up",
+        "name": "Non-clinical scheduling callback follow-up",
+        "content": {
+          "steps": [
+            {
+              "body": "<p>Hi {{firstName|there}},</p><p>Thank you for reaching out to {{businessName}}. We tried giving you a quick call and wanted to share our direct front-desk number ({{businessPhone}}) whenever you have a free minute.</p><p>Warmly,<br>The Front Desk Team at {{businessName}}</p>",
+              "subject": "Checking in from the front desk — {{businessName}}",
+              "waitDays": 1
+            },
+            {
+              "body": "<p>Hi {{firstName|there}},</p><p>One quick note from {{businessName}} — we are happy to answer general questions about office hours, first visits, or scheduling whenever it is convenient. Reply with scheduling preferences only (please no medical details) or call {{businessPhone}}.</p><p>Warmly,<br>{{businessName}}</p>",
+              "subject": "Still looking to find a convenient visit time?",
+              "waitDays": 3
+            }
+          ],
+          "description": "Polite Day 1 and Day 4 front-desk check-in containing zero clinical details."
+        }
+      },
+      {
+        "key": "dental_contacted_starts_follow_up",
+        "kind": "stage_trigger",
+        "name": "Moving an inquiry to Reached Out starts scheduling follow-up",
+        "content": {
+          "stage": "contacted",
+          "action": "start_follow_up",
+          "followUp": "dental_scheduling_follow_up",
+          "pipeline": "dental_inquiries"
+        }
+      },
+      {
+        "key": "dental_front_desk_handoff",
+        "kind": "task_book",
+        "name": "Front-desk PMS handoff checklist",
+        "content": {
+          "steps": [
+            {
+              "key": "send_pms_intake",
+              "who": "job_owner",
+              "why": "Keeps all health history and insurance records strictly inside clinical software.",
+              "title": "Send secure clinical intake link from the office HIPAA-compliant PMS",
+              "dueDays": 0
+            },
+            {
+              "key": "confirm_pms_reminders",
+              "who": "job_owner",
+              "why": "Makes a new family's first visit calm and effortless.",
+              "title": "Confirm directions, parking info, and recall reminders are active in PMS",
+              "dueDays": 1
+            }
+          ],
+          "description": "Moves booked visitors cleanly into the practice's HIPAA-compliant clinical system."
+        }
+      },
+      {
+        "key": "dental_booked_starts_checklist",
+        "kind": "stage_trigger",
+        "name": "Moving an inquiry to Booked in Office PMS starts handoff checklist",
+        "content": {
+          "stage": "booked_pms",
+          "action": "start_checklist",
+          "pipeline": "dental_inquiries",
+          "checklist": "dental_front_desk_handoff"
+        }
+      },
+      {
+        "key": "weekly_posting_times",
+        "kind": "social_schedule",
+        "name": "Weekly posting times",
+        "content": {
+          "times": [
+            {
+              "day": 2,
+              "time": "09:00",
+              "networks": [
+                "facebook",
+                "instagram"
+              ]
+            },
+            {
+              "day": 4,
+              "time": "11:30",
+              "networks": [
+                "facebook",
+                "instagram"
+              ]
+            },
+            {
+              "day": 6,
+              "time": "09:30",
+              "networks": [
+                "facebook"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "plays": [
+      {
+        "key": "enquiry",
+        "why": "Captures non-clinical contact and preferred call time with clear privacy guardrails.",
+        "lane": "customer",
+        "when": {
+          "kind": "in_order"
+        },
+        "items": [
+          "dental_general_scheduling_inquiry",
+          "dental_new_patient_callback"
+        ],
+        "title": "Local family requests a general front-desk callback",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "job_opens",
+        "why": "Nothing sits buried in missed calls, texts, or a messy inbox.",
+        "lane": "automatic",
+        "when": {
+          "kind": "stage",
+          "stage": "new"
+        },
+        "items": [
+          "dental_inquiries"
+        ],
+        "title": "Every new request opens under New",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "book_slot",
+        "why": "Lets busy parents speak with the front desk without playing voicemail tag.",
+        "lane": "customer",
+        "when": {
+          "kind": "in_order"
+        },
+        "items": [
+          "dental_front_desk_call"
+        ],
+        "title": "Prospective patient picks a 10-min front-desk call window",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "mark_quoted",
+        "why": "Starts a polite non-clinical follow-up if the first call goes to voicemail.",
+        "lane": "owner",
+        "when": {
+          "kind": "stage",
+          "stage": "contacted"
+        },
+        "items": [
+          "dental_contacted_starts_follow_up"
+        ],
+        "title": "Front desk calls back and moves inquiry to Reached Out",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "auto_follow_up",
+        "why": "Helps busy families connect with the front desk and stops immediately on reply.",
+        "lane": "automatic",
+        "when": {
+          "kind": "stage",
+          "stage": "contacted"
+        },
+        "items": [
+          "dental_scheduling_follow_up"
+        ],
+        "title": "Two calm non-clinical scheduling reminders send automatically",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "post_job_checklist",
+        "why": "Keeps medical intake, charts, and 6-month recall inside clinical software.",
+        "lane": "owner",
+        "when": {
+          "kind": "stage",
+          "stage": "booked_pms"
+        },
+        "items": [
+          "dental_booked_starts_checklist",
+          "dental_front_desk_handoff"
+        ],
+        "title": "Complete secure handoff into the practice's clinical PMS",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "weekly_social",
+        "why": "Eases dental anxiety and builds neighborhood familiarity.",
+        "lane": "owner",
+        "when": {
+          "kind": "every",
+          "every": "week"
+        },
+        "items": [
+          "weekly_posting_times"
+        ],
+        "title": "Share warm preventive tips and real team introductions weekly",
+        "onByDefault": true,
+        "buyerMayChange": true
+      }
+    ],
+    "questions": [
+      {
+        "key": "shop_name",
+        "help": "Shown as the sender on your follow-up emails.",
+        "label": "What is your dental practice called?",
+        "target": {
+          "kind": "live",
+          "field": "businessName"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_phone",
+        "help": "Printed in your emails so customers can call instead of replying.",
+        "label": "Front-desk phone number for scheduling",
+        "target": {
+          "kind": "live",
+          "field": "businessPhone"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_street",
+        "help": "Emails to customers must show a postal address.",
+        "label": "Office street address for directions and email footer",
+        "target": {
+          "kind": "live",
+          "field": "businessAddress"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_city",
+        "label": "City",
+        "target": {
+          "kind": "live",
+          "field": "businessCity"
+        }
+      },
+      {
+        "key": "shop_hours",
+        "help": "For example: Mon to Thu, 8 to 5; Fri, 8 to 2.",
+        "label": "Office hours",
+        "target": {
+          "kind": "live",
+          "field": "businessHours"
+        }
+      }
+    ],
+    "launchSteps": [
+      {
+        "key": "check_details",
+        "title": "Check your practice name, front-desk phone, and office address",
+        "detail": "These appear in your general scheduling follow-up notes."
+      },
+      {
+        "key": "sending_address",
+        "title": "Set up the email address your front-desk emails come from",
+        "detail": "Scheduling follow-ups stay paused until a sending address is verified.",
+        "doneWhen": {
+          "check": "sending_address"
+        }
+      },
+      {
+        "key": "verify_no_phi_notice",
+        "title": "Confirm the no-PHI privacy reminder appears beside your website form",
+        "detail": "Keep public website forms strictly for general scheduling callbacks."
+      },
+      {
+        "key": "review_emails",
+        "title": "Read the two non-clinical front-desk check-in emails",
+        "detail": "Confirm they match your office tone before turning them on."
+      },
+      {
+        "key": "turn_on_follow_up",
+        "title": "Turn the scheduling callback follow-up on",
+        "detail": "Once on, missed front-desk calls get a gentle follow-up automatically.",
+        "doneWhen": {
+          "item": "dental_scheduling_follow_up",
+          "check": "item_on"
+        }
+      }
+    ],
+    "leadBecomesJob": true,
+    "definitionVersion": 2
+  }
+}
